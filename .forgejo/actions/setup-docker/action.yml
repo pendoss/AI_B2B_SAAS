@@ -1,0 +1,19 @@
+# setup-docker — поставить docker CLI на runner.
+# Job-образ (node) идёт без docker CLI; демон (dind) и его адрес/сертификаты
+# приходят из runner-конфига (container.options в forgejo-runner-values.yaml),
+# поэтому здесь нужен только клиент. Статический бинарь, без root.
+name: setup-docker
+description: Install the docker CLI (daemon provided by dind via runner config)
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        if command -v docker >/dev/null; then exit 0; fi
+        VER="${DOCKER_CLI_VERSION:-27.5.1}"
+        BIN="$HOME/.local/bin"; mkdir -p "$BIN"; echo "$BIN" >> "$GITHUB_PATH"
+        curl -fsSL "https://download.docker.com/linux/static/stable/x86_64/docker-${VER}.tgz" -o /tmp/d.tgz
+        tar xzf /tmp/d.tgz -C /tmp
+        install /tmp/docker/docker "$BIN/docker"
+        "$BIN/docker" --version

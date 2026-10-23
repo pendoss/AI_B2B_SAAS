@@ -1,0 +1,26 @@
+# setup-k3d — поставить k3d (k3s в docker) и kubectl на runner.
+# Кластер для интеграционных тестов поднимается внутри dind-сайдкара: job делит
+# сетевой namespace пода, поэтому опубликованные k3d порты (API 127.0.0.1:6550)
+# видны прямо из job'а. Демон docker приходит из runner-конфига — сначала
+# setup-docker, потом этот шаг.
+name: setup-k3d
+description: Install k3d + kubectl (k3s cluster for integration tests)
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        BIN="$HOME/.local/bin"; mkdir -p "$BIN"; echo "$BIN" >> "$GITHUB_PATH"
+        if ! command -v kubectl >/dev/null; then
+          KVER="${KUBECTL_VERSION:-v1.33.4}"
+          curl -fsSL "https://dl.k8s.io/release/${KVER}/bin/linux/amd64/kubectl" -o "$BIN/kubectl"
+          chmod +x "$BIN/kubectl"
+        fi
+        if ! command -v k3d >/dev/null; then
+          K3D_VERSION="${K3D_VERSION:-v5.8.3}"
+          curl -fsSL "https://github.com/k3d-io/k3d/releases/download/${K3D_VERSION}/k3d-linux-amd64" -o "$BIN/k3d"
+          chmod +x "$BIN/k3d"
+        fi
+        "$BIN/kubectl" version --client
+        "$BIN/k3d" version

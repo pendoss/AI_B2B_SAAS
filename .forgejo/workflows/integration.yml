@@ -1,0 +1,37 @@
+# integration — интеграционные тесты на живых зависимостях.
+# `larek test` поднимает postgres/redis/nats сервиса в одноразовом k3d-кластере
+# (k3s внутри dind), накатывает миграции и testdata/seed, пробрасывает подключения
+# на локальные порты и гоняет команду тестов: [test].cmd из app.toml либо дефолт
+# движка (golang — `go test ./... -tags integration -count=1`).
+name: integration
+on:
+  pull_request:
+  push:
+
+jobs:
+  integration:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: locate app
+        run: |
+          APP=$(git ls-files | grep -E '(^|/)app\.toml$' | head -1)
+          [ -n "$APP" ] || { echo "::error::app.toml not found in repo"; exit 1; }
+          echo "APP_DIR=$(dirname "$APP")" >> "$GITHUB_ENV"
+
+      - name: engine
+        id: e
+        run: echo "name=$(grep -A4 '^\[engine\]' "$APP_DIR/app.toml" | sed -nE 's/^name *= *"?([a-z]+)"?/\1/p' | head -1)" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.forgejo/actions/setup-larek
+      - uses: ./.forgejo/actions/setup-docker
+      - uses: ./.forgejo/actions/setup-k3d
+
+      - if: steps.e.outputs.name == 'golang'
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+
+      - name: larek test
+        run: cd "$APP_DIR" && larek test --cluster k3d

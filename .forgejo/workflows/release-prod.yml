@@ -1,0 +1,94 @@
+# release-prod — слияние в main делает релиз в prod.
+# Версия = инкремент build-номера: v0.0.<кол-во коммитов в main>.
+# Собирает образ, пишет манифесты+release.json в gitops, регенерирует index.json,
+# и ставит git-тег v0.0.N на релизный коммит — это иммутабельная точка отката
+# (откатиться: `larek service rollback --env prod --to v0.0.N` / workflow rollback).
+# app.toml ищется по репо (корень или подкаталог) — поддержка монорепо с
+# приложением в поддиректории (например frontend/app.toml для SSR-фронта).
+name: release-prod
+on:
+  push:
+    branches: [main]
+
+env:
+  LAREKCTL_VERSION: ${{ vars.LAREKCTL_VERSION || 'latest' }}
+
+jobs:
+  release:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # нужна вся история для подсчёта коммитов
+          path: service
+      - uses: ./service/.forgejo/actions/setup-larek
+      - uses: ./service/.forgejo/actions/setup-docker
+
+      - name: locate app
+        run: |
+          cd service
+          APP=$(git ls-files | grep -E '(^|/)app\.toml$' | head -1)
+          [ -n "$APP" ] || { echo "::error::app.toml not found in repo"; exit 1; }
+          echo "APP_DIR=service/$(dirname "$APP")" >> "$GITHUB_ENV"
+
+      - name: migrate lint (gate)
+        run: |
+          cd "$APP_DIR"
+          if [ -n "$(find migrations -name '*.sql' 2>/dev/null | head -1)" ]; then
+            larek migrate lint app.toml
+          else
+            echo "::notice::migrations отсутствуют — lint пропущен"
+          fi
+
+      - name: version + name
+        id: m
+        run: |
+          echo "name=$(grep -m1 '^name' "$APP_DIR/app.toml" | sed -E 's/name *= *"?([^"]+)"?/\1/')" >> "$GITHUB_OUTPUT"
+          echo "version=v0.0.$(git -C service rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: build & push image
+        run: |
+          cd "$APP_DIR"
+          [ -f Dockerfile ] || larek dockerfile app.toml -o Dockerfile
+          IMAGE=${{ vars.REGISTRY }}/${{ github.repository }}:${{ steps.m.outputs.version }}
+          echo "${{ secrets.REGISTRY_TOKEN }}" | docker login ${{ vars.REGISTRY }} -u "${{ secrets.REGISTRY_USER }}" --password-stdin
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: checkout gitops
+        run: |
+          git clone "https://x:${{ secrets.GITOPS_TOKEN }}@${{ vars.GITOPS_REPO }}.git" gitops
+          git -C gitops config user.name larek-ci
+          git -C gitops config user.email ci@larek.tech
+
+      - name: release → prod
+        run: |
+          larek release \
+            --env prod \
+            --version "${{ steps.m.outputs.version }}" \
+            --image "${{ vars.REGISTRY }}/${{ github.repository }}:${{ steps.m.outputs.version }}" \
+            --commit "${{ github.sha }}" \
+            --repo "${{ github.repository }}" \
+            --gitops gitops \
+            "$APP_DIR/app.toml"
+
+      - name: commit & push gitops
+        run: |
+          cd gitops
+          git add -A
+          git commit -m "release: ${{ github.repository }} ${{ steps.m.outputs.version }} → prod" || exit 0
+          # gitops is shared: a concurrent service/env release may push first.
+          # Rebase-retry so we never lose a release to a non-fast-forward reject.
+          for i in 1 2 3 4 5; do
+            git push && break
+            echo "push rejected, rebasing onto origin/main (attempt $i)"
+            git pull --rebase origin main
+          done
+
+      - name: tag rollback point
+        run: |
+          cd service
+          # иммутабельный маркер релиза v0.0.N на релизном коммите — точка отката
+          git tag -f "${{ steps.m.outputs.version }}"
+          git push -f "https://x:${{ secrets.GITOPS_TOKEN }}@${{ vars.REGISTRY }}/${{ github.repository }}.git" \
+            "${{ steps.m.outputs.version }}"

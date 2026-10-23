@@ -1,0 +1,15 @@
+# build artifacts
+/bin/
+/out/
+dist/
+node_modules/
+*.tsbuildinfo
+
+# local env / secrets (never commit)
+.env
+.env.override
+*.local
+secrets.env
+
+# os/editor
+.DS_Store

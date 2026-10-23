@@ -1,0 +1,63 @@
+# rollback — откатить окружение на предыдущий (или указанный) релиз. Вручную.
+# Триггер — workflow_dispatch (через UI или `larek service rollback`).
+# Точки отката — версионные теги v0.0.N, которые release-prod ставит на каждый
+# релиз. larek rollback берёт образ нужной версии из history release.json,
+# перерисовывает манифесты ТЕКУЩИМ генератором (routing/ns актуальные) и пушит
+# в gitops → ArgoCD откатывает. app.toml ищется по репо (корень или подкаталог).
+name: rollback
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "Окружение (prod|staging)"
+        required: true
+        default: prod
+      to:
+        description: "Версия отката (пусто = предыдущая из истории)"
+        required: false
+        default: ""
+
+env:
+  LAREKCTL_VERSION: ${{ vars.LAREKCTL_VERSION || 'latest' }}
+
+jobs:
+  rollback:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: service
+      - uses: ./service/.forgejo/actions/setup-larek
+
+      - name: locate app
+        run: |
+          cd service
+          APP=$(git ls-files | grep -E '(^|/)app\.toml$' | head -1)
+          [ -n "$APP" ] || { echo "::error::app.toml not found in repo"; exit 1; }
+          echo "APP_DIR=service/$(dirname "$APP")" >> "$GITHUB_ENV"
+
+      - name: checkout gitops
+        run: |
+          git clone "https://x:${{ secrets.GITOPS_TOKEN }}@${{ vars.GITOPS_REPO }}.git" gitops
+          git -C gitops config user.name larek-ci
+          git -C gitops config user.email ci@larek.tech
+
+      - name: rollback
+        run: |
+          larek rollback \
+            --env "${{ github.event.inputs.env }}" \
+            ${{ github.event.inputs.to != '' && format('--to {0}', github.event.inputs.to) || '' }} \
+            --gitops gitops \
+            "$APP_DIR/app.toml"
+
+      - name: commit & push gitops
+        run: |
+          cd gitops
+          git add -A
+          git commit -m "rollback: ${{ github.repository }} ${{ github.event.inputs.env }} → ${{ github.event.inputs.to || 'previous' }}" || exit 0
+          # gitops общий: конкурентный релиз мог запушить раньше — rebase-ретрай.
+          for i in 1 2 3 4 5; do
+            git push && break
+            echo "push rejected, rebasing onto origin/main (attempt $i)"
+            git pull --rebase origin main
+          done

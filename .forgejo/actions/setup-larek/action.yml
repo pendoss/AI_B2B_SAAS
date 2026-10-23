@@ -1,0 +1,24 @@
+# setup-larek — поставить CLI larek на runner.
+# Качает linux-amd64 из Forgejo generic-package registry
+# (git.k.larek.tech/larek-tech, пакет larekctl). Версия — env LAREK_VERSION
+# (или LAREKCTL_VERSION — org-переменная, заведённая platform bootstrap).
+name: setup-larek
+description: Install the larek CLI on the runner
+runs:
+  using: composite
+  steps:
+    - name: install
+      shell: bash
+      run: |
+        set -euo pipefail
+        VER="${LAREK_VERSION:-${LAREKCTL_VERSION:-latest}}"
+        HOST="${LAREK_HOST:-${LAREKCTL_HOST:-git.k.larek.tech}}"
+        ORG="${LAREK_ORG:-${LAREKCTL_ORG:-larek-tech}}"
+        BIN="$HOME/.local/bin"; mkdir -p "$BIN"; echo "$BIN" >> "$GITHUB_PATH"
+        URL="https://${HOST}/api/packages/${ORG}/generic/larekctl/${VER}/larek-linux-amd64"
+        echo "::notice::fetching larek ${VER} from ${URL}"
+        curl -fsSL "$URL" -o "$BIN/larek"
+        chmod +x "$BIN/larek"
+        # совместимость: шаги, написанные руками под старое имя, продолжают работать
+        ln -sf "$BIN/larek" "$BIN/larekctl"
+        "$BIN/larek" --help >/dev/null 2>&1 || true

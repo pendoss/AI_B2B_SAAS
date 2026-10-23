@@ -1,0 +1,24 @@
+#:schema https://git.k.larek.tech/larek-tech/larek-paas/raw/branch/main/schema/app.schema.json
+# ai-b2b-saas-web — React SPA starter (engine=static, nginx + SPA fallback).
+name        = "ai-b2b-saas-web"
+description = "ai-b2b-saas-web — React calculator (larek.tech starter)"
+kind        = "business"
+
+[engine]
+name            = "static"
+version         = "22"
+package_manager = "pnpm"
+build_command   = "pnpm build"
+output_dir      = "dist"
+spa             = true
+# build_env = { VITE_API_URL = "https://larek.tech/api/<svc>" }   # публичные значения сборки → вшиваются в бандл; env пода сюда не доходит, секреты нельзя
+
+[service]
+type   = "static"
+expose = true
+# domain = "ai-b2b-saas-web.larek.tech"   # prod: выделенный поддомен с корня (для SPA); вне prod — <env>.k.larek.tech/<svc>
+
+[observability]
+tracing       = true   # трейсы → кластерный OTel-collector; логи в stdout (Alloy → Loki)
+frontend_otlp = true   # браузерный OTLP same-origin /otlp → collector (FE-трейсинг без CORS)
+

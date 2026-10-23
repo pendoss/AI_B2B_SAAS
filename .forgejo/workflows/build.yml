@@ -1,0 +1,52 @@
+# build — собрать и опубликовать образ (feature-ветки и PR).
+# Релизные сборки main/staging делают release-*.yml. Один репо = один сервис;
+# app.toml ищется по репо (корень или подкаталог — монорепо).
+# Доступ к docker-демону (dind) даёт runner-конфиг (см. forgejo-runner-values.yaml);
+# здесь только ставим docker CLI и собираем.
+name: build
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+env:
+  LAREKCTL_VERSION: ${{ vars.LAREKCTL_VERSION || 'latest' }}
+
+jobs:
+  build:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.forgejo/actions/setup-larek
+      - uses: ./.forgejo/actions/setup-docker
+
+      - name: locate app
+        run: |
+          APP=$(git ls-files | grep -E '(^|/)app\.toml$' | head -1)
+          [ -n "$APP" ] || { echo "::error::app.toml not found in repo"; exit 1; }
+          echo "APP_DIR=$(dirname "$APP")" >> "$GITHUB_ENV"
+
+      - name: migrate lint (gate)
+        run: |
+          cd "$APP_DIR"
+          if [ -n "$(find migrations -name '*.sql' 2>/dev/null | head -1)" ]; then
+            larek migrate lint app.toml
+          else
+            echo "::notice::migrations отсутствуют — lint пропущен"
+          fi
+
+      - name: name + tag
+        id: m
+        run: |
+          echo "name=$(grep -m1 '^name' "$APP_DIR/app.toml" | sed -E 's/name *= *"?([^"]+)"?/\1/')" >> "$GITHUB_OUTPUT"
+          echo "tag=sha-$(echo ${{ github.sha }} | cut -c1-12)" >> "$GITHUB_OUTPUT"
+
+      - name: build & push
+        run: |
+          cd "$APP_DIR"
+          [ -f Dockerfile ] || larek dockerfile app.toml -o Dockerfile
+          IMAGE=${{ vars.REGISTRY }}/${{ github.repository }}:${{ steps.m.outputs.tag }}
+          echo "${{ secrets.REGISTRY_TOKEN }}" | docker login ${{ vars.REGISTRY }} -u "${{ secrets.REGISTRY_USER }}" --password-stdin
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "::notice::pushed $IMAGE"
