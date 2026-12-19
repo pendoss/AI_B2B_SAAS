@@ -1,0 +1,2 @@
+.field { display: grid; gap: .5rem; }
+.token { font-family: var(--font-mono); font-size: .85rem; overflow-wrap: anywhere; }

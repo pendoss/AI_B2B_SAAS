@@ -1,0 +1,4 @@
+.rating { margin: .25rem 0 0; font-weight: 600; }
+.rating > [aria-hidden] { color: var(--star-shop); }
+.buy { display: inline-block; margin-top: 1rem; padding: .8rem 1.5rem; min-height: 44px; box-sizing: border-box; border-radius: 12px; background: var(--accent-shop); color: var(--on-accent-shop); font-weight: 600; text-decoration: none; }
+.buy:hover { filter: brightness(1.1); }

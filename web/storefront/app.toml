@@ -1,0 +1,43 @@
+#:schema https://git.k.larek.tech/larek-tech/larek-paas/raw/branch/main/schema/app.schema.json
+# wbsite-storefront — лендинг продукта и витрины продавцов (Next.js, ISR).
+# Витрины пока по пути /s/<slug>; <slug>.wbsite.larek.tech ждёт доработки edge и larek-paas.
+name        = "wbsite-storefront"
+description = "wbsite — лендинг и витрины продавцов"
+kind        = "business"
+
+[engine]
+name            = "node"
+version         = "22"
+package_manager = "pnpm"
+build_command   = "pnpm build"
+output          = "standalone"
+
+[service]
+cmd    = ["node", "server.js"]
+port   = 8080                 # SVC_<X>_URL платформы всегда на 8080
+expose = true
+domain = "wbsite.larek.tech"
+
+[service.health]
+liveness  = "/healthz"
+readiness = "/healthz"
+
+[service.scale]
+min = 1                       # одна реплика, пока ISR-кэш в памяти пода
+max = 1
+
+[dependencies.wbsite-api]
+kind = "service"              # → SVC_WBSITE_API_URL=http://wbsite-api.<env>-wbsite-api.svc.cluster.local:8080
+
+[envs.prod]
+env_vars = { PORT = "8080", HOSTNAME = "0.0.0.0", SITE_ROUTING = "path" }
+
+[envs.staging]
+env_vars = { PORT = "8080", HOSTNAME = "0.0.0.0", SITE_ROUTING = "path" }
+
+[envs.local]
+env_vars = { PORT = "3000", SITE_ROUTING = "path", SVC_WBSITE_API_URL = "http://localhost:8080" }
+
+[observability]
+tracing       = true
+frontend_otlp = true

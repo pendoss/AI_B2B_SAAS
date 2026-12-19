@@ -1,0 +1,7 @@
+.photo { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; background: var(--muted); }
+/* Вместо фото: нет ссылки или не открылась (.failed). */
+.stub { display: grid; place-items: center; padding: .5rem; box-sizing: border-box; color: var(--muted-foreground); font-size: .85rem; text-align: center; }
+.failed { background: var(--destructive-soft); color: var(--destructive-text); }
+/* Миниатюра: скругляет её кнопка. */
+.compact { border-radius: 0; padding: 0; }
+img.compact { background: none; }

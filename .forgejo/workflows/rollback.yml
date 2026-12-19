@@ -3,7 +3,7 @@
 # Точки отката — версионные теги v0.0.N, которые release-prod ставит на каждый
 # релиз. larek rollback берёт образ нужной версии из history release.json,
 # перерисовывает манифесты ТЕКУЩИМ генератором (routing/ns актуальные) и пушит
-# в gitops → ArgoCD откатывает. app.toml ищется по репо (корень или подкаталог).
+# в gitops → ArgoCD откатывает. Сервис выбирается input app (по умолчанию корневой wbsite-api).
 name: rollback
 on:
   workflow_dispatch:
@@ -16,6 +16,12 @@ on:
         description: "Версия отката (пусто = предыдущая из истории)"
         required: false
         default: ""
+      app:
+        description: "Какой сервис откатить"
+        required: false
+        default: app.toml          # корневой — larek service rollback шлёт только env и to
+        type: choice
+        options: [app.toml, web/admin/app.toml, web/storefront/app.toml]
 
 env:
   LAREKCTL_VERSION: ${{ vars.LAREKCTL_VERSION || 'latest' }}
@@ -31,9 +37,8 @@ jobs:
 
       - name: locate app
         run: |
-          cd service
-          APP=$(git ls-files | grep -E '(^|/)app\.toml$' | head -1)
-          [ -n "$APP" ] || { echo "::error::app.toml not found in repo"; exit 1; }
+          APP="${{ github.event.inputs.app || 'app.toml' }}"
+          [ -f "service/$APP" ] || { echo "::error::$APP not found in repo"; exit 1; }
           echo "APP_DIR=service/$(dirname "$APP")" >> "$GITHUB_ENV"
 
       - name: checkout gitops

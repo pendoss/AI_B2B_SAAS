@@ -1,0 +1,4 @@
+.specs { display: grid; gap: .4rem; margin: 0; }
+.specs div { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr; gap: 1rem; border-bottom: 1px solid #eee; padding: .3rem 0; }
+.specs dt { color: var(--muted-shop); }
+.specs dd { margin: 0; }

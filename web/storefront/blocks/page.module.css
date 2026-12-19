@@ -1,0 +1,29 @@
+/* Страница витрины: адаптивная, контраст текста ≥ 4.5:1, видимый фокус. --accent-shop — из темы магазина.
+   Раскладка зависит от ширины страницы, а не окна (@container, cqi): холст конструктора рисует
+   те же блоки внутри кабинета и получает ту же раскладку, что витрина на такой ширине. */
+.root { container-type: inline-size; }
+/* Страница не зависит от чужих глобальных стилей: в кабинете это сброс @larek/ui. Внутри действуют
+   стили браузера и блоков; служебное конструктора (data-chrome) остаётся со стилями кабинета. */
+:where(.page :not([data-chrome], [data-chrome] *)) { all: revert; }
+.page {
+  all: initial; display: block;
+  --accent-shop: #7b2cbf; --muted-shop: #555; --star-shop: #f5a623;
+  --on-accent-shop: oklch(from var(--accent-shop) clamp(0, (0.57 - l) * 1e6, 1) 0 0); /* белый или чёрный — что контрастнее на --accent-shop */
+  --accent-shop-ink: oklch(from var(--accent-shop) min(l, 0.52) c h); /* --accent-shop как текст на белом: светлый цвет темнеет */
+  max-width: 72rem; margin: 0 auto; padding: 0 1rem 2rem; font-family: system-ui, sans-serif; line-height: 1.5; color: #1a1a1a;
+}
+/* :where — слабее любого класса: стили блоков переопределяют без !important. */
+:where(.page) a { color: var(--accent-shop-ink); }
+:where(.page) h1 { font-size: clamp(1.4rem, 4cqi, 2rem); margin: .5rem 0; }
+:where(.page) h2 { font-size: 1.25rem; margin: 1.5rem 0 .75rem; }
+.page a:focus-visible, .page summary:focus-visible { outline: 3px solid var(--accent-shop); outline-offset: 2px; border-radius: 4px; }
+.muted { color: var(--muted-shop); font-size: .9rem; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* только для читалки экрана */
+
+/* Блок, к которому ведёт ссылка, не прячется под закреплённой шапкой — прокрутка останавливается ниже неё. */
+.block { margin: 1rem 0; scroll-margin-top: 5rem; }
+/* Липнет обёртка блока — у самой шапки родитель её же высоты, ей некуда липнуть. */
+.sticky { position: sticky; top: 0; z-index: 2; background: #fffffff2; }
+/* Галерея «слева» (layout=side): фото и колонка справа; по умолчанию лента на всю ширину, остальное под ней. */
+.side { display: grid; gap: 0 2rem; }
+@container (min-width: 900px) { .side { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; } }

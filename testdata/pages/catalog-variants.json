@@ -1,0 +1,267 @@
+{
+  "schema": "wbsite.page/1",
+  "page": {
+    "kind": "catalog",
+    "path": "/",
+    "title": "Север — все блоки",
+    "seo": {
+      "title": "Север — все блоки",
+      "description": "Север — товары магазина с покупкой на Wildberries"
+    }
+  },
+  "blocks": [
+    {
+      "id": "header",
+      "type": "header",
+      "v": 1,
+      "props": {
+        "links": [
+          {
+            "action": {
+              "blockId": "about",
+              "type": "scroll_to"
+            },
+            "label": "О магазине"
+          },
+          {
+            "action": {
+              "newTab": true,
+              "type": "open_url",
+              "url": "https://example.com/blog"
+            },
+            "label": "Блог"
+          }
+        ],
+        "showLogo": true,
+        "sticky": false
+      },
+      "data": {
+        "shopTitle": "Север"
+      }
+    },
+    {
+      "id": "hero-l",
+      "type": "banner",
+      "v": 1,
+      "props": {
+        "cta": {
+          "action": {
+            "newTab": true,
+            "type": "open_url",
+            "url": "https://example.com/blog"
+          },
+          "label": "Читать"
+        },
+        "heading": "Новая зимняя коллекция уже на витрине",
+        "height": "l",
+        "subheading": "Куртки, пальто и шапки — с доставкой Wildberries"
+      },
+      "data": {}
+    },
+    {
+      "id": "hero-s",
+      "type": "banner",
+      "v": 1,
+      "props": {
+        "heading": "Скидки",
+        "height": "s"
+      },
+      "data": {}
+    },
+    {
+      "id": "about",
+      "type": "text",
+      "v": 1,
+      "props": {
+        "align": "center",
+        "body": "Шьём тёплые вещи с 2015 года.\nСвой цех в Архангельске.\n\nОтвечаем на вопросы каждый день.",
+        "heading": "О магазине"
+      },
+      "data": {}
+    },
+    {
+      "id": "sizes",
+      "type": "text",
+      "v": 1,
+      "props": {
+        "body": "Размеры — по таблице Wildberries, вещи идут в размер."
+      },
+      "data": {}
+    },
+    {
+      "id": "why",
+      "type": "features",
+      "v": 1,
+      "props": {
+        "items": [
+          {
+            "text": "WB за 1–3 дня",
+            "title": "Доставка"
+          },
+          {
+            "text": "14 дней без вопросов",
+            "title": "Возврат"
+          },
+          {
+            "text": "",
+            "title": "Своё производство"
+          },
+          {
+            "text": "Год на швы и фурнитуру",
+            "title": "Гарантия"
+          }
+        ]
+      },
+      "data": {}
+    },
+    {
+      "id": "new",
+      "type": "product_grid",
+      "v": 1,
+      "props": {
+        "columns": 5,
+        "heading": "Новинки",
+        "sort": "new"
+      },
+      "data": {
+        "items": [
+          {
+            "nmId": 201,
+            "title": "Пальто шерстяное двубортное с поясом и отложным воротником",
+            "image": {
+              "src": "https://cdn/4.webp",
+              "alt": "Пальто"
+            },
+            "rating": {
+              "value": 5,
+              "count": 21
+            },
+            "action": {
+              "type": "open_product",
+              "nmId": 201,
+              "path": "/p/201-palto-sherstyanoe-dvubortnoe-s"
+            }
+          },
+          {
+            "nmId": 102,
+            "title": "Шапка",
+            "image": null,
+            "action": {
+              "type": "open_product",
+              "nmId": 102,
+              "path": "/p/102-shapka"
+            }
+          },
+          {
+            "nmId": 103,
+            "title": "Шарф",
+            "image": {
+              "src": "https://cdn/3.webp",
+              "alt": "Шарф"
+            },
+            "action": {
+              "type": "open_product",
+              "nmId": 103,
+              "path": "/p/103-sharf"
+            }
+          },
+          {
+            "nmId": 101,
+            "title": "Куртка зимняя",
+            "image": {
+              "src": "https://cdn/1.webp",
+              "alt": "Куртка зимняя"
+            },
+            "rating": {
+              "value": 4.5,
+              "count": 2
+            },
+            "action": {
+              "type": "open_product",
+              "nmId": 101,
+              "path": "/p/101-kurtka-zimnyaya"
+            }
+          }
+        ],
+        "total": 4
+      }
+    },
+    {
+      "id": "pair",
+      "type": "product_grid",
+      "v": 1,
+      "props": {
+        "columns": 2,
+        "limit": 2,
+        "showRating": false
+      },
+      "data": {
+        "items": [
+          {
+            "nmId": 201,
+            "title": "Пальто шерстяное двубортное с поясом и отложным воротником",
+            "image": {
+              "src": "https://cdn/4.webp",
+              "alt": "Пальто"
+            },
+            "action": {
+              "type": "open_product",
+              "nmId": 201,
+              "path": "/p/201-palto-sherstyanoe-dvubortnoe-s"
+            }
+          },
+          {
+            "nmId": 101,
+            "title": "Куртка зимняя",
+            "image": {
+              "src": "https://cdn/1.webp",
+              "alt": "Куртка зимняя"
+            },
+            "action": {
+              "type": "open_product",
+              "nmId": 101,
+              "path": "/p/101-kurtka-zimnyaya"
+            }
+          }
+        ],
+        "total": 4
+      }
+    },
+    {
+      "id": "footer",
+      "type": "footer",
+      "v": 1,
+      "props": {
+        "links": [
+          {
+            "action": {
+              "newTab": true,
+              "type": "open_url",
+              "url": "https://example.com/d"
+            },
+            "label": "Доставка"
+          },
+          {
+            "action": {
+              "blockId": "header",
+              "type": "scroll_to"
+            },
+            "label": "Наверх"
+          }
+        ],
+        "text": "ИП Северов С. С., ОГРНИП 300000000000000",
+        "whatsapp": "+7 900 123-45-67"
+      },
+      "data": {
+        "contacts": [
+          {
+            "kind": "whatsapp",
+            "label": "WhatsApp",
+            "href": "https://wa.me/79001234567"
+          }
+        ],
+        "legal": "Север"
+      }
+    }
+  ]
+}

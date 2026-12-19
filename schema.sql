@@ -1,2 +1,3 @@
--- Желаемое состояние БД — источник правды для `larek migrate diff`.
--- Напиши схему и сгенерируй первую миграцию: `larek migrate diff init`.
+-- Документация, не источник правды. Схема БД — goose-миграции в migrations/
+-- (larek migrate new <имя>, larek migrate lint, larek migrate up --local).
+-- Правило: в одном релизе только расширяющие изменения (expand/contract).

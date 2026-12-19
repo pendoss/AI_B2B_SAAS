@@ -1,7 +1,8 @@
 #:schema https://git.k.larek.tech/larek-tech/larek-paas/raw/branch/main/schema/app.schema.json
-# ai-b2b-saas — Go starter (engine=golang). Точки входа авто-обнаруживаются из cmd/.
-name        = "ai-b2b-saas"
-description = "ai-b2b-saas — Go calculator service (larek.tech starter)"
+# wbsite-api — API админки продавца и публичное read-API витрины + воркер импорта.
+# Проверять рендером: larek manifests --env prod app.toml
+name        = "wbsite-api"
+description = "wbsite — API кабинета продавца WB и витрины"
 kind        = "business"
 
 [engine]
@@ -14,22 +15,51 @@ protocol = "http"
 cmd      = ["api"]
 port     = 8080
 expose   = true
+domain   = "wbsite-api.larek.tech"   # своя кука сессии, не делим larek.tech с другими сервисами
 
 [service.health]
 liveness  = "/healthz"
-readiness = "/healthz"
+readiness = "/readyz"
 
 [service.scale]
 min        = 1
 max        = 3
 target_cpu = 75
 
-[observability]
-tracing   = true     # трейсы → кластерный OTel-collector; логи в stdout (Alloy → Loki)
-log_level = "info"
+# Импорт карточек и отзывов WB, зеркалирование фото, публикация.
+[[worker]]
+name = "jobs"
+cmd  = ["worker-jobs"]
 
-[dependencies.db]          # → env DB_DB_URL (дефолт platform/go db)
+[dependencies.db]
 kind = "postgres"
 mode = "managed"
 size = "small"
 
+# Токены WB продавцов: шифрует OpenBao transit, шифротексты — в нашей БД.
+[vault]
+db = "db"
+
+# Значения кладутся до релиза: larek secret set S3_ACCESS_KEY --env prod (и staging).
+[secrets]
+S3_ACCESS_KEY = {}
+S3_SECRET_KEY = {}
+
+[envs.prod]
+env_vars = { S3_ENDPOINT = "s3.diploma.larek.tech", S3_PORT = "443", S3_USE_SSL = "true", S3_BUCKET = "vvtarasov", S3_PREFIX = "wb_seller_site_creator/env/prod", CORS_ORIGINS = "https://wbsite-admin.larek.tech" }
+
+[envs.staging]
+env_vars = { S3_ENDPOINT = "s3.diploma.larek.tech", S3_PORT = "443", S3_USE_SSL = "true", S3_BUCKET = "vvtarasov", S3_PREFIX = "wb_seller_site_creator/env/staging", CORS_ORIGINS = "https://staging.k.larek.tech" }
+
+[envs.local]
+env_vars = { S3_ENDPOINT = "s3.diploma.larek.tech", S3_PORT = "443", S3_USE_SSL = "true", S3_BUCKET = "vvtarasov", S3_PREFIX = "wb_seller_site_creator/env/local" }
+
+[observability]
+tracing   = true
+log_level = "info"
+
+# Интеграционные тесты (`larek test`, integration.yml). -p 1: пакеты делят одну
+# БД и чистят её TRUNCATE в testdb.Open, параллельные пакеты дают deadlock и
+# нарушения внешних ключей.
+[test]
+cmd = "go test -tags integration -count=1 -p 1 ./..."

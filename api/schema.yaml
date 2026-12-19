@@ -1,0 +1,1280 @@
+openapi: 3.0.3
+info:
+  title: wbsite API
+  version: 0.1.0
+  description: |
+    API кабинета продавца wbsite. Сессия — cookie `__Host-wbsite_session`
+    (HttpOnly, Secure, SameSite=Lax), её ставит POST /v1/session.
+    Ошибки — application/problem+json (RFC 9457).
+servers:
+  - url: https://wbsite-api.larek.tech
+    description: prod
+  - url: https://staging.k.larek.tech/api/wbsite-api
+    description: staging (LAN)
+security:
+  - session: []
+tags:
+  - name: session
+    description: Вход по токену WB и текущий продавец
+  - name: catalog
+    description: Товары и импорт с WB
+  - name: site
+    description: Витрина и страницы из блоков (конструктор)
+  - name: publishing
+    description: Публикация витрины, версии и откат
+  - name: public
+    description: Опубликованные витрины для wbsite-storefront — без сессии, только чтение
+paths:
+  /v1/session:
+    post:
+      operationId: createSession
+      tags: [session]
+      security: []
+      summary: Войти по токену WB
+      description: |
+        Проверяет токен у WB (ping), находит или создаёт пространство продавца
+        по (sid, песочница), сохраняет токен в vault, ставит cookie сессии и
+        запускает импорт карточек и отзывов.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSessionRequest'
+      responses:
+        '200':
+          description: Вход выполнен, cookie сессии установлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        '502':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteSession
+      tags: [session]
+      summary: Выйти
+      responses:
+        '204':
+          description: Сессия завершена, cookie удалена
+        '401':
+          $ref: '#/components/responses/Problem'
+  /v1/session/demo:
+    post:
+      operationId: createDemoSession
+      tags: [session]
+      security: []
+      summary: Войти в демо-магазин без токена
+      description: |
+        Открывает сессию в заполненном демо-магазине (витрина /s/demo) на 2 часа. Демо только
+        для чтения: запись отвечает 403, превью страницы и выход работают.
+      responses:
+        '200':
+          description: Вход в демо выполнен, cookie сессии установлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/me:
+    get:
+      operationId: getMe
+      tags: [session]
+      summary: Текущее пространство продавца и статус токена
+      responses:
+        '200':
+          description: Продавец вошёл
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Problem'
+  /v1/products:
+    get:
+      operationId: listProducts
+      tags: [catalog]
+      summary: Товары пространства продавца
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: q
+          in: query
+          required: false
+          description: Поиск по названию, артикулу продавца или nmID
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        '200':
+          description: Страница товаров
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductList'
+        '401':
+          $ref: '#/components/responses/Problem'
+  /v1/products/{id}:
+    get:
+      operationId: getProduct
+      tags: [catalog]
+      summary: Товар целиком — для просмотра в кабинете
+      description: |
+        Данные WB с учётом правок продавца: название, описание, видимость на витрине,
+        фото в порядке и с видимостью из раскладки продавца. Товар чужого пространства — 404.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Товар
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateProduct
+      tags: [catalog]
+      summary: Показать на витрине или скрыть товар либо его отзывы
+      description: |
+        Пишет правку продавца (product_overrides), данные WB не трогает. Повторный вызов с тем же
+        значением ничего не меняет. Товар чужого пространства — 404, показать архивный — 422.
+        На опубликованную витрину не влияет до следующей публикации.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductRequest'
+      responses:
+        '200':
+          description: Товар после правки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/products/bulk:
+    post:
+      operationId: bulkUpdateProducts
+      tags: [catalog]
+      summary: Показать или скрыть на витрине сразу несколько товаров или все
+      description: |
+        Либо ids (товары своего пространства, чужие пропускаются), либо all=true — все товары.
+        Архивные не показываются. В ответе — у скольких товаров видимость действительно изменилась.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkUpdateProductsRequest'
+      responses:
+        '200':
+          description: Сколько товаров изменено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkUpdateProductsResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+  /v1/products/{id}/reviews:
+    get:
+      operationId: listProductReviews
+      tags: [catalog]
+      summary: Отзывы товара для модерации
+      description: |
+        Отзывы WB к товару и другим вариантам его склейки, новые первыми, закреплённые — в начале. Новый отзыв — pending:
+        на витрине он виден, пока продавец его не скроет. Товар чужого пространства — 404.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Страница отзывов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewList'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/reviews/{id}:
+    patch:
+      operationId: moderateReview
+      tags: [catalog]
+      summary: Показать отзыв на витрине, скрыть или закрепить
+      description: |
+        Пишет только модерацию (review_moderation): текст отзыва не меняется никогда.
+        Закрепить можно только показанный отзыв. Отзыв чужого пространства — 404.
+        На опубликованную витрину не влияет до следующей публикации.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModerateReviewRequest'
+      responses:
+        '200':
+          description: Отзыв после правки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/sync/runs:
+    post:
+      operationId: startSync
+      tags: [catalog]
+      summary: Обновить карточки или отзывы с WB
+      description: |
+        Ставит импорт и возвращает id задачи — он же id прогона в списке. Такой импорт уже ждёт
+        или идёт — второй не ставится, вернётся id первого.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind:
+                  type: string
+                  enum: [cards, reviews]
+      responses:
+        '202':
+          description: Импорт поставлен или уже идёт
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobRef'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+    get:
+      operationId: listSyncRuns
+      tags: [catalog]
+      summary: Последние импорты карточек и отзывов
+      responses:
+        '200':
+          description: Импорты, новые первыми
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SyncRun'
+        '401':
+          $ref: '#/components/responses/Problem'
+  /v1/site:
+    get:
+      operationId: getSite
+      tags: [site]
+      summary: Витрина продавца и черновики её страниц
+      responses:
+        '200':
+          description: Витрина со страницами
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Site'
+        '401':
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateSite
+      tags: [site]
+      summary: Оформление витрины — цвет магазина
+      description: |
+        Цвет — один из готовых (контраст белого текста на нём не ниже 4,5:1). На опубликованную
+        витрину попадает со следующей публикацией.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSiteRequest'
+      responses:
+        '200':
+          description: Витрина после правки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Site'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+  /v1/site/pages/{id}:
+    put:
+      operationId: updatePage
+      tags: [site]
+      summary: Сохранить черновик страницы — набор, порядок и настройки блоков
+      description: |
+        Проверяет документ wbsite.page/1: известные типы блоков и допустимые для страницы,
+        уникальные id, ограничения полей, товары из своего магазина. Ошибки — 422 с полем
+        errors (блок, поле, текст). На опубликованную витрину не влияет.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePageRequest'
+      responses:
+        '200':
+          description: Сохранённая страница
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/site/pages/{id}/preview:
+    post:
+      operationId: previewPage
+      tags: [site]
+      summary: Превью страницы — документ, который получила бы витрина
+      description: |
+        Собирает документ wbsite.page/1 из присланных (в том числе несохранённых) блоков тем же
+        кодом, что и публикация: видимые товары с правками, нескрытые отзывы, рейтинг. Ничего
+        не сохраняет и не проверяет блоки — это делает сохранение. Страница товара строится на
+        товаре nmId, если он на витрине, иначе на первом видимом; видимых нет — 409.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewPageRequest'
+      responses:
+        '200':
+          description: Документ страницы
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageDocument'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/site/publish:
+    post:
+      operationId: publishSite
+      tags: [publishing]
+      summary: Опубликовать сохранённый черновик витрины
+      description: |
+        Проверяет правила публикации (есть видимый товар, обе страницы проходят проверку блоков,
+        на странице товара есть «О товаре и кнопка WB») и ставит задачу публикации. Публикуется
+        сохранённый черновик, не то, что открыто в конструкторе. Пока публикация идёт, повторный
+        вызов возвращает ту же задачу. Ошибки правил — 422 с errors по страницам и блокам.
+      responses:
+        '202':
+          description: Задача поставлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobRef'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/site/unpublish:
+    post:
+      operationId: unpublishSite
+      tags: [publishing]
+      summary: Снять витрину с публикации; версии сохраняются
+      responses:
+        '200':
+          description: Витрина снята
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteSummary'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/site/versions:
+    get:
+      operationId: listSiteVersions
+      tags: [publishing]
+      summary: Версии витрины, новые первыми
+      responses:
+        '200':
+          description: Версии
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SiteVersion'
+        '401':
+          $ref: '#/components/responses/Problem'
+  /v1/site/versions/{number}:
+    get:
+      operationId: getSiteVersion
+      tags: [publishing]
+      summary: Версия целиком — манифест, как его видит витрина
+      parameters:
+        - $ref: '#/components/parameters/VersionNumber'
+      responses:
+        '200':
+          description: Версия с манифестом
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteVersionDetail'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/site/versions/{number}/restore:
+    post:
+      operationId: restoreSiteVersion
+      tags: [publishing]
+      summary: Откатить витрину на версию — без создания новой
+      parameters:
+        - $ref: '#/components/parameters/VersionNumber'
+      responses:
+        '200':
+          description: Витрина показывает эту версию
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteSummary'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/jobs/{id}:
+    get:
+      operationId: getJob
+      tags: [publishing]
+      summary: Статус фоновой задачи своего пространства
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Задача
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /public/v1/sites/{slug}:
+    get:
+      operationId: getPublicSite
+      tags: [public]
+      security: []
+      summary: Манифест опубликованной версии витрины
+      description: |
+        Только то, что и так видно на витрине: магазин, тема, страница каталога, список товаров.
+        ETag — id версии; If-None-Match с ним даёт 304. Черновик, снятая или несуществующая витрина — 404.
+      parameters:
+        - $ref: '#/components/parameters/Slug'
+      responses:
+        '200':
+          description: Манифест
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteManifest'
+        '304':
+          description: Версия не изменилась
+        '404':
+          $ref: '#/components/responses/Problem'
+  /public/v1/sites/{slug}/products/{nmId}:
+    get:
+      operationId: getPublicProduct
+      tags: [public]
+      security: []
+      summary: Документ страницы товара из опубликованной версии
+      parameters:
+        - $ref: '#/components/parameters/Slug'
+        - name: nmId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Документ страницы wbsite.page/1
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageDocument'
+        '304':
+          description: Версия не изменилась
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/media:
+    post:
+      operationId: uploadMedia
+      tags: [site]
+      summary: Загрузить свою картинку — логотип или фон баннера
+      description: |
+        PNG, JPEG или WebP — формат проверяется по содержимому, не по имени; SVG не принимается.
+        Логотип до 2 МБ, баннер до 5 МБ. Имя в ответе — <sha256>.<ext>: его ставят в props блока
+        (header.logo, banner.image). Та же картинка повторно — то же имя.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [kind, file]
+              properties:
+                kind:
+                  type: string
+                  enum: [logo, banner]
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Картинка в хранилище
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaFile'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '413':
+          $ref: '#/components/responses/Problem'
+        '415':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/media/{file}:
+    get:
+      operationId: getMedia
+      tags: [site]
+      summary: Своя картинка — для превью в конструкторе
+      parameters:
+        - $ref: '#/components/parameters/MediaFileName'
+      responses:
+        '200':
+          description: Картинка
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /public/v1/sites/{slug}/media/{file}:
+    get:
+      operationId: getPublicMedia
+      tags: [public]
+      security: []
+      summary: Картинка опубликованной витрины (логотип, фон баннера)
+      description: Черновик, снятая витрина или чужая картинка — 404. Имя — содержимое, поэтому кэш навсегда.
+      parameters:
+        - $ref: '#/components/parameters/Slug'
+        - $ref: '#/components/parameters/MediaFileName'
+      responses:
+        '200':
+          description: Картинка
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    MediaFileName:
+      name: file
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[0-9a-f]{64}\.(png|jpg|webp)$'
+    VersionNumber:
+      name: number
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    Slug:
+      name: slug
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$'
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-wbsite_session
+  responses:
+    Problem:
+      description: Ошибка
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    CreateSessionRequest:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          description: Токен WB API («Контент» + «Вопросы и отзывы», рекомендуется «Только чтение»)
+          minLength: 20
+          maxLength: 4096
+    Me:
+      type: object
+      required: [workspaceId, shopName, token, site, sessionExpiresAt]
+      properties:
+        sessionExpiresAt:
+          type: string
+          format: date-time
+          description: Когда закончится сессия; продлить — войти по токену ещё раз
+        workspaceId:
+          type: string
+          format: uuid
+        shopName:
+          type: string
+        token:
+          $ref: '#/components/schemas/TokenStatus'
+        site:
+          $ref: '#/components/schemas/SiteSummary'
+        demo:
+          type: boolean
+          description: Демо-магазин — только просмотр, изменения не сохраняются
+    TokenStatus:
+      type: object
+      required: [last4, scopes, readOnly, sandbox, status]
+      properties:
+        last4:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+            enum: [content, feedbacks, prices, analytics, statistics, marketplace, promotion, chat, supplies, returns, documents, finance, users]
+        readOnly:
+          type: boolean
+        sandbox:
+          type: boolean
+        expiresAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [active, expiring, expired]
+    SiteSummary:
+      type: object
+      required: [slug, status]
+      properties:
+        slug:
+          type: string
+        status:
+          type: string
+          enum: [draft, published, unpublished]
+        url:
+          type: string
+          format: uri
+    ProductList:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductListItem'
+        total:
+          type: integer
+        nextCursor:
+          type: string
+    ProductListItem:
+      type: object
+      required: [id, nmId, title, visible, status, photosCount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nmId:
+          type: integer
+          format: int64
+        title:
+          type: string
+        brand:
+          type: string
+        vendorCode:
+          type: string
+        subject:
+          type: string
+        photo:
+          type: string
+          format: uri
+          description: Первое фото (до зеркалирования — ссылка CDN WB)
+        photosCount:
+          type: integer
+        visible:
+          type: boolean
+        status:
+          type: string
+          enum: [active, archived]
+    Product:
+      type: object
+      required: [id, nmId, title, description, status, visible, reviewsVisible, photos, characteristics, wbUrl, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nmId:
+          type: integer
+          format: int64
+        groupId:
+          type: integer
+          format: int64
+          description: imtID — склейка карточек на WB
+        title:
+          type: string
+          description: С учётом правки продавца
+        vendorCode:
+          type: string
+        brand:
+          type: string
+        subject:
+          type: string
+        description:
+          type: string
+          description: С учётом правки продавца; пустая строка — описания нет
+        status:
+          type: string
+          enum: [active, archived]
+        visible:
+          type: boolean
+          description: Показывается на витрине
+        reviewsVisible:
+          type: boolean
+          description: Отзывы товара показываются на витрине (кроме скрытых по одному)
+        photos:
+          type: array
+          description: Без пропавших с WB; порядок — из раскладки продавца, иначе как на WB
+          items:
+            $ref: '#/components/schemas/ProductPhoto'
+        characteristics:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductCharacteristic'
+        wbUrl:
+          type: string
+          format: uri
+          description: Карточка на wildberries.ru
+        sourceUpdatedAt:
+          type: string
+          format: date-time
+          description: Когда карточку последний раз меняли на WB
+        updatedAt:
+          type: string
+          format: date-time
+          description: Когда импорт последний раз обновил товар
+    JobRef:
+      type: object
+      required: [jobId]
+      properties:
+        jobId:
+          type: string
+          format: uuid
+    Job:
+      type: object
+      required: [id, kind, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          description: import_cards, publish_site
+        status:
+          type: string
+          enum: [queued, running, done, failed]
+        error:
+          type: string
+          description: Почему задача не выполнена (у failed и у queued после неудачной попытки)
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+    SiteVersion:
+      type: object
+      required: [number, createdAt, productsCount, current]
+      properties:
+        number:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        productsCount:
+          type: integer
+        current:
+          type: boolean
+          description: Эту версию сейчас показывает опубликованная витрина
+    SiteVersionDetail:
+      allOf:
+        - $ref: '#/components/schemas/SiteVersion'
+        - type: object
+          required: [manifest]
+          properties:
+            manifest:
+              $ref: '#/components/schemas/SiteManifest'
+    SiteManifest:
+      type: object
+      description: |
+        Манифест версии: schema "wbsite.site/1", shop {slug, title}, theme, catalog — отрисованная
+        главная (PageDocument), products — краткий список товаров версии {nmId, title, path}.
+      required: [schema, shop, theme, catalog, products]
+      properties:
+        schema:
+          type: string
+        shop:
+          type: object
+          additionalProperties: true
+        theme:
+          type: object
+          additionalProperties: true
+        catalog:
+          $ref: '#/components/schemas/PageDocument'
+        products:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    PageDocument:
+      type: object
+      description: |
+        Отрисовываемый документ wbsite.page/1: page {kind, path, title, seo} и блоки конфига с data,
+        которую подставил сервер. Ссылки в документе — относительно корня витрины (/p/…, /go/…).
+      required: [schema, page, blocks]
+      properties:
+        schema:
+          type: string
+        page:
+          type: object
+          additionalProperties: true
+        blocks:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    MediaFile:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          description: <sha256>.<ext> — значение для header.logo или banner.image
+    UpdateProductRequest:
+      type: object
+      description: Нужно ровно одно из двух полей.
+      properties:
+        visible:
+          type: boolean
+          description: Показывать товар на витрине
+        reviewsVisible:
+          type: boolean
+          description: Показывать отзывы товара на витрине
+    BulkUpdateProductsRequest:
+      type: object
+      required: [visible]
+      description: Нужно ровно одно из двух — ids или all=true.
+      properties:
+        ids:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            format: uuid
+        all:
+          type: boolean
+        visible:
+          type: boolean
+    BulkUpdateProductsResult:
+      type: object
+      required: [changed]
+      properties:
+        changed:
+          type: integer
+          description: У скольких товаров изменилась видимость
+    ProductPhoto:
+      type: object
+      required: [id, url, visible]
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+          description: До зеркалирования — ссылка CDN WB
+        visible:
+          type: boolean
+    ProductCharacteristic:
+      type: object
+      required: [name, values]
+      properties:
+        name:
+          type: string
+        values:
+          type: array
+          items:
+            type: string
+    ReviewList:
+      type: object
+      required: [items, total, shown]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+        total:
+          type: integer
+          description: Сколько всего отзывов у товара
+        shown:
+          type: integer
+          description: Сколько из них не скрыто
+    Review:
+      type: object
+      required: [id, rating, createdAt, status, pinned]
+      properties:
+        id:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        text:
+          type: string
+        pros:
+          type: string
+        cons:
+          type: string
+        author:
+          type: string
+          description: Имя покупателя с WB — на витрине только при showAuthor у блока
+        answer:
+          type: string
+          description: Ответ продавца на WB
+        createdAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [pending, shown, hidden]
+          description: pending — продавец отзыв не трогал; на витрине всё, кроме hidden
+        pinned:
+          type: boolean
+          description: Показывается первым
+    ModerateReviewRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [shown, hidden]
+        pinned:
+          type: boolean
+          description: Закрепить первым; только вместе с status=shown, по умолчанию false
+    SyncRun:
+      type: object
+      required: [id, kind, status, startedAt, added, updated, archived, failed]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [cards, reviews]
+        status:
+          type: string
+          enum: [running, done, failed]
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        nextAt:
+          type: string
+          format: date-time
+          description: Импорт ждёт (например, лимита WB) и продолжится в это время
+        added:
+          type: integer
+        updated:
+          type: integer
+        archived:
+          type: integer
+        failed:
+          type: integer
+    Site:
+      type: object
+      required: [id, slug, title, status, pages]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+          enum: [draft, published, unpublished]
+        url:
+          type: string
+          format: uri
+          description: Адрес опубликованной витрины
+        theme:
+          $ref: '#/components/schemas/SiteTheme'
+        pages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Page'
+    Page:
+      type: object
+      required: [id, kind, path, title, blocks, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [catalog, product, custom]
+          description: catalog — главная со списком товаров; product — шаблон страницы любого товара
+        path:
+          type: string
+        title:
+          type: string
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Block'
+        updatedAt:
+          type: string
+          format: date-time
+    Block:
+      type: object
+      description: Блок страницы wbsite.page/1 (конфиг, без data). Поля props зависят от type.
+      required: [id, type, v, props]
+      properties:
+        id:
+          type: string
+          pattern: '^[a-z0-9_-]{1,32}$'
+        type:
+          type: string
+          enum: [header, banner, text, features, product_grid, product_gallery, product_info, product_description, product_specs, reviews, footer]
+        v:
+          type: integer
+          minimum: 1
+        props:
+          type: object
+          additionalProperties: true
+    SiteTheme:
+      type: object
+      properties:
+        accent:
+          type: string
+          description: Цвет магазина (#rrggbb); нет — фиолетовый по умолчанию
+          pattern: '^#[0-9a-fA-F]{6}$'
+          example: '#7b2cbf'
+    UpdateSiteRequest:
+      type: object
+      required: [theme]
+      properties:
+        theme:
+          $ref: '#/components/schemas/SiteTheme'
+    UpdatePageRequest:
+      type: object
+      required: [blocks]
+      properties:
+        blocks:
+          type: array
+          maxItems: 30
+          items:
+            $ref: '#/components/schemas/Block'
+    PreviewPageRequest:
+      type: object
+      required: [blocks]
+      properties:
+        blocks:
+          type: array
+          maxItems: 30
+          items:
+            $ref: '#/components/schemas/Block'
+        nmId:
+          type: integer
+          format: int64
+          description: Товар для страницы товара; не на витрине или не задан — первый видимый
+    FieldError:
+      type: object
+      required: [message]
+      properties:
+        page:
+          type: string
+          enum: [catalog, product]
+          description: Страница, где ошибка (у ошибок публикации)
+        blockId:
+          type: string
+        field:
+          type: string
+          description: Поле props, например heading или source.nmIds
+        message:
+          type: string
+    Problem:
+      type: object
+      required: [title, status]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        errors:
+          type: array
+          description: Ошибки проверки по блокам и полям (422 при сохранении страницы и публикации)
+          items:
+            $ref: '#/components/schemas/FieldError'

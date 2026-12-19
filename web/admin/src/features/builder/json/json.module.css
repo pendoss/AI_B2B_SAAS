@@ -1,0 +1,10 @@
+.view { display: grid; gap: .75rem; min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+.view > * { min-width: 0; }
+.table { overflow-x: auto; }
+.blocks { width: 100%; font-size: .9rem; }
+.blocks caption { text-align: left; padding-bottom: .25rem; }
+.blocks th, .blocks td { text-align: left; padding: .3rem .5rem; border-bottom: 1px solid var(--border); }
+.blocks th { font-weight: 600; }
+.blocks tr[aria-current="true"] { background: var(--primary-soft); }
+.new td:last-child, .changed td:last-child { color: var(--warning-text); font-weight: 600; }
+.pick { height: auto; padding: 0; color: var(--link); }

@@ -1,51 +1,61 @@
-# test — прогнать тесты по движку app.toml. Запускается на каждый push и PR.
-# app.toml ищется по репо (корень или подкаталог — монорепо); тесты бегут из
-# директории приложения.
+# test — тесты каждого сервиса репо отдельным job: падение видно по сервису.
 name: test
 on:
   pull_request:
   push:
 
 jobs:
-  test:
+  api:
+    runs-on: docker
+    env:
+      GOPRIVATE: git.k.larek.tech
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - name: generated code is up to date
+        run: |
+          go generate ./internal/api/...
+          git diff --exit-code -- internal/api || { echo "::error::server.gen.go устарел: go generate ./internal/api/... и закоммитить"; exit 1; }
+      - run: go vet ./...
+      - run: go test ./...
+
+  admin:
     runs-on: docker
     steps:
       - uses: actions/checkout@v4
-
-      - name: locate app
-        run: |
-          APP=$(git ls-files | grep -E '(^|/)app\.toml$' | head -1)
-          [ -n "$APP" ] || { echo "::error::app.toml not found in repo"; exit 1; }
-          echo "APP_DIR=$(dirname "$APP")" >> "$GITHUB_ENV"
-
-      - name: engine
-        id: e
-        run: echo "name=$(grep -A4 '^\[engine\]' "$APP_DIR/app.toml" | sed -nE 's/^name *= *"?([a-z]+)"?/\1/p' | head -1)" >> "$GITHUB_OUTPUT"
-
-      - name: go test
-        if: steps.e.outputs.name == 'golang'
-        uses: actions/setup-go@v5
-        with:
-          go-version: "1.27"
-      - if: steps.e.outputs.name == 'golang'
-        run: cd "$APP_DIR" && go test ./...
-
-      - name: node/static test
-        if: steps.e.outputs.name == 'node' || steps.e.outputs.name == 'static'
-        run: |
-          cd "$APP_DIR"
+      - run: |
+          cd web/admin
           corepack enable
-          pnpm install --prefer-frozen-lockfile
+          pnpm install --frozen-lockfile
           pnpm run --if-present test
           pnpm build
 
-      - name: python test
-        if: steps.e.outputs.name == 'python'
-        run: |
-          cd "$APP_DIR"
-          if [ -z "$(find . -path ./.venv -prune -o \( -name 'test_*.py' -o -name '*_test.py' \) -print | head -1)" ]; then
-            echo "no tests - skip"; exit 0
-          fi
-          if [ -f pyproject.toml ]; then pip install poetry && poetry install; fi
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install pytest && pytest -q
+  storefront:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd web/storefront
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm run --if-present lint
+          pnpm test
+          pnpm build
+
+  # Превью конструктора = витрина: прод-сборки обеих частей рисуют одни и те же эталоны.
+  # Браузер и шрифты — в образе; его версия = @playwright/test в web/visual/package.json.
+  visual:
+    runs-on: docker
+    container: mcr.microsoft.com/playwright:v1.60.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          corepack enable
+          for DIR in admin storefront visual; do (cd web/$DIR && pnpm install --frozen-lockfile); done
+          cd web/visual
+          pnpm build
+          pnpm test
+        env:
+          CI: "true"

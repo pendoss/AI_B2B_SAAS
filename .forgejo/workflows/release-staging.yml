@@ -1,6 +1,7 @@
-# release-staging — релиз текущей ветки в staging (вручную).
-# Версия = <ветка>-<short-sha>. Запускается через workflow_dispatch с любой ветки
-# до слияния в main. app.toml ищется по репо (корень или подкаталог — монорепо).
+# release-staging — релиз текущей ветки в staging (вручную), все сервисы репо.
+# Версия <ветка>-<sha>; образы: <версия> у корневого сервиса, <версия>-<name> у остальных.
+# В staging нет domain: адреса staging.k.larek.tech/api/wbsite-api, /wbsite-admin,
+# /wbsite-storefront (LAN-only).
 name: release-staging
 on:
   workflow_dispatch:
@@ -18,37 +19,14 @@ jobs:
       - uses: ./service/.forgejo/actions/setup-larek
       - uses: ./service/.forgejo/actions/setup-docker
 
-      - name: locate app
+      - name: locate apps + version
         run: |
           cd service
-          APP=$(git ls-files | grep -E '(^|/)app\.toml$' | head -1)
-          [ -n "$APP" ] || { echo "::error::app.toml not found in repo"; exit 1; }
-          echo "APP_DIR=service/$(dirname "$APP")" >> "$GITHUB_ENV"
-
-      - name: migrate lint (gate)
-        run: |
-          cd "$APP_DIR"
-          if [ -n "$(find migrations -name '*.sql' 2>/dev/null | head -1)" ]; then
-            larek migrate lint app.toml
-          else
-            echo "::notice::migrations отсутствуют — lint пропущен"
-          fi
-
-      - name: version + name
-        id: m
-        run: |
-          echo "name=$(grep -m1 '^name' "$APP_DIR/app.toml" | sed -E 's/name *= *"?([^"]+)"?/\1/')" >> "$GITHUB_OUTPUT"
+          APPS=$(git ls-files | grep -E '(^|/)app\.toml$' | sort)
+          [ -n "$APPS" ] || { echo "::error::app.toml not found in repo"; exit 1; }
+          { echo "APPS<<EOF"; echo "$APPS"; echo "EOF"; } >> "$GITHUB_ENV"
           BRANCH=$(echo "${{ github.ref_name }}" | tr '/' '-')
-          echo "version=${BRANCH}-$(git -C service rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: build & push image
-        run: |
-          cd "$APP_DIR"
-          [ -f Dockerfile ] || larek dockerfile app.toml -o Dockerfile
-          IMAGE=${{ vars.REGISTRY }}/${{ github.repository }}:${{ steps.m.outputs.version }}
-          echo "${{ secrets.REGISTRY_TOKEN }}" | docker login ${{ vars.REGISTRY }} -u "${{ secrets.REGISTRY_USER }}" --password-stdin
-          docker build -t "$IMAGE" .
-          docker push "$IMAGE"
+          echo "VERSION=${BRANCH}-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
 
       - name: checkout gitops
         run: |
@@ -56,24 +34,35 @@ jobs:
           git -C gitops config user.name larek-ci
           git -C gitops config user.email ci@larek.tech
 
-      - name: release → staging
+      - name: build, push, release → staging
         run: |
-          larek release \
-            --env staging \
-            --version "${{ steps.m.outputs.version }}" \
-            --image "${{ vars.REGISTRY }}/${{ github.repository }}:${{ steps.m.outputs.version }}" \
-            --commit "${{ github.sha }}" \
-            --repo "${{ github.repository }}" \
-            --gitops gitops \
-            "$APP_DIR/app.toml"
+          set -euo pipefail
+          echo "${{ secrets.REGISTRY_TOKEN }}" | docker login ${{ vars.REGISTRY }} -u "${{ secrets.REGISTRY_USER }}" --password-stdin
+          for APP in $APPS; do
+            REL=$(dirname "$APP"); DIR="service/$REL"
+            NAME=$(grep -m1 '^name' "$DIR/app.toml" | sed -E 's/name *= *"?([^"]+)"?/\1/')
+            TAG="$VERSION"; [ "$REL" = "." ] || TAG="$VERSION-$NAME"
+            IMAGE=${{ vars.REGISTRY }}/${{ github.repository }}:$TAG
+            echo "::group::$NAME → $IMAGE"
+            (
+              cd "$DIR"
+              if [ -n "$(find migrations -name '*.sql' 2>/dev/null | head -1)" ]; then larek migrate lint app.toml; fi
+              [ -f Dockerfile ] || larek dockerfile app.toml -o Dockerfile
+              # tar -h: ссылки уходят в образ файлами — web/admin/blocks лежит в web/storefront.
+              tar -ch . | docker build -t "$IMAGE" -
+              docker push "$IMAGE"
+            )
+            larek release --env staging --version "$VERSION" --image "$IMAGE" \
+              --commit "${{ github.sha }}" --repo "${{ github.repository }}" \
+              --gitops gitops "$DIR/app.toml"
+            echo "::endgroup::"
+          done
 
       - name: commit & push gitops
         run: |
           cd gitops
           git add -A
-          git commit -m "staging: ${{ github.repository }} ${{ steps.m.outputs.version }}" || exit 0
-          # gitops is shared: a concurrent service/env release may push first.
-          # Rebase-retry so we never lose a release to a non-fast-forward reject.
+          git commit -m "staging: ${{ github.repository }} $VERSION" || exit 0
           for i in 1 2 3 4 5; do
             git push && break
             echo "push rejected, rebasing onto origin/main (attempt $i)"

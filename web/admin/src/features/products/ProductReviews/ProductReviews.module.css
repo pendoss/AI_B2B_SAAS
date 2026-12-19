@@ -1,0 +1,11 @@
+.reviews { width: 100%; margin-top: 1rem; display: grid; gap: .75rem; justify-items: start; }
+.reviews h2 { font-size: 1.25rem; font-weight: 600; }
+.list { display: grid; gap: .75rem; width: 100%; }
+.review { display: grid; gap: .4rem; padding: .75rem 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+.review.hidden { opacity: .7; }
+.head { display: flex; gap: .75rem; align-items: center; justify-content: space-between; }
+.stars { color: var(--warning); letter-spacing: .1em; }
+.stars > span { color: var(--input); }
+.answer { padding-left: .6rem; border-left: 3px solid var(--primary-line); }
+.actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .25rem; }
+.toggle { display: flex; align-items: center; gap: .5rem; }

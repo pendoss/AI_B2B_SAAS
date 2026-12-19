@@ -1,0 +1,33 @@
+/* Лента — по 3 фото на широкой странице, по 2 на средней, на телефоне видно край следующего; .single — по одному. */
+.gallery { position: relative; }
+.strip { position: relative; list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 85%; gap: .75rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; } /* relative — от ленты offsetLeft фото */
+.strip::-webkit-scrollbar { display: none; }
+.strip:focus-visible { outline: 3px solid var(--accent-shop); outline-offset: 2px; }
+.strip li { scroll-snap-align: start; }
+
+/* Круглые кнопки поверх фото: листание и закрытие. */
+.round { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; padding: 0 0 .15em; border: 0; border-radius: 50%; background: #fffe; color: #1a1a1a; box-shadow: 0 1px 4px #0003; font: 1.75rem/1 Arial, sans-serif; cursor: pointer; }
+.round:focus-visible, .zoomOpen:focus-visible { outline: 3px solid var(--accent-shop-ink); outline-offset: 2px; }
+.round:disabled { opacity: 0; pointer-events: none; }
+.prev, .next { top: 50%; translate: 0 -50%; }
+.prev { left: .5rem; }
+.next { right: .5rem; }
+.count { position: absolute; right: .75rem; bottom: .75rem; padding: .15rem .55rem; border-radius: 999px; background: #000a; color: #fff; font-size: .85rem; pointer-events: none; }
+
+/* Несколько фото в ряд — счётчик не нужен. */
+@container (min-width: 600px) {
+  .strip { grid-auto-columns: calc((100% - .75rem) / 2); }
+  .gallery > .count { display: none; }
+}
+@container (min-width: 900px) {
+  .strip { grid-auto-columns: calc((100% - 1.5rem) / 3); }
+  .single .strip { grid-auto-columns: 100%; }
+  .single > .count { display: inline; }
+}
+
+/* Увеличение: фото — кнопка без своего вида; на весь экран — модальный dialog на тёмном фоне. */
+.zoomOpen { display: block; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 12px; background: none; font: 13.333px Arial, sans-serif; cursor: zoom-in; } /* шрифт — обычной кнопки: от него зазор под фото, а кабинет меняет шрифт всех кнопок */
+.zoom { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000e; }
+.zoom::backdrop { background: #000e; }
+.zoom img { width: 100%; height: 100%; object-fit: contain; }
+.close { top: .75rem; right: .75rem; }

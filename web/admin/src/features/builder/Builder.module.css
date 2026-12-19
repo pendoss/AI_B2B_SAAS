@@ -1,0 +1,12 @@
+.builder { display: grid; gap: .75rem; }
+.builder > * { min-width: 0; }
+.columns { display: grid; grid-template-columns: 15rem minmax(0, 1fr) 20rem; gap: 1rem; align-items: start; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warning); }
+/* Панели слева и справа от холста; поля вокруг — место для рамки фокуса. */
+.panel { display: grid; gap: .75rem; padding: .25rem; position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
+.panel h2 { font-size: .95rem; font-weight: 600; }
+/* Узкий экран: колонки друг под другом — панели не закрепляются, иначе закрывают холст при прокрутке. */
+@media (max-width: 64rem) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  .panel { position: static; max-height: none; }
+}

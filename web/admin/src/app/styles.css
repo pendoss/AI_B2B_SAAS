@@ -1,0 +1,29 @@
+@import "@larek/ui/styles.css"; /* кит строго первым: его токены и сброс — основа кабинета */
+
+/* Токены кабинета поверх кита: приглушённые фоны и тёмные варианты цветов для текста (контраст ≥ 4.5:1 на белом). */
+:root {
+  --input: #8b949e; /* рамки полей и флажков: в ките почти белые, нужно ≥ 3:1 */
+  --primary: #7b2cbf; /* фиолетовый кабинета вместо синего кита */
+  --brand-navy: #5a189a; /* он же темнее — нажатая кнопка */
+  --ring: var(--primary);
+  --link: var(--primary);
+  --primary-soft: color-mix(in oklab, var(--primary) 12%, var(--background));
+  --primary-line: color-mix(in oklab, var(--primary) 45%, var(--background));
+  --destructive-soft: color-mix(in oklab, var(--destructive) 10%, var(--background));
+  --destructive-text: color-mix(in oklab, var(--destructive) 65%, black);
+  --success-soft: color-mix(in oklab, var(--success) 18%, var(--background));
+  --success-text: var(--success-foreground);
+  --warning-soft: color-mix(in oklab, var(--warning) 18%, var(--background));
+  --warning-text: color-mix(in oklab, var(--warning) 45%, black);
+}
+/* Повышенный контраст в системе: приглушённый текст и рамки темнее. */
+@media (prefers-contrast: more) {
+  :root { --muted-foreground: #444; --border: #767676; --input: #595959; --primary-line: var(--primary); }
+}
+button[role="checkbox"] { border-radius: 5px; } /* радиус кита делает флажок круглым, как радиокнопку */
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+@layer base {
+  kbd { padding: .1rem .4rem; border: 1px solid var(--input); border-bottom-width: 2px; border-radius: 4px; background: var(--muted); font-size: .75rem; }
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; } /* у элементов кита — свой фокус */
+}

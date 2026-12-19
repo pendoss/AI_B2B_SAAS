@@ -1,0 +1,138 @@
+{
+  "schema": "wbsite.page/1",
+  "page": {
+    "kind": "product",
+    "path": "/p/101-kurtka-zimnyaya",
+    "title": "Куртка зимняя",
+    "seo": {
+      "title": "Куртка зимняя — Север",
+      "description": "Тёплая куртка на зиму."
+    }
+  },
+  "blocks": [
+    {
+      "id": "header",
+      "type": "header",
+      "v": 1,
+      "props": {},
+      "data": {
+        "shopTitle": "Север"
+      }
+    },
+    {
+      "id": "gallery",
+      "type": "product_gallery",
+      "v": 1,
+      "props": {},
+      "data": {
+        "media": [
+          {
+            "src": "https://cdn/1.webp",
+            "alt": "Куртка зимняя"
+          },
+          {
+            "src": "https://cdn/2.webp",
+            "alt": "Куртка зимняя"
+          }
+        ]
+      }
+    },
+    {
+      "id": "info",
+      "type": "product_info",
+      "v": 1,
+      "props": {
+        "showBrand": true
+      },
+      "data": {
+        "brand": "Север",
+        "buy": {
+          "type": "buy_on_wb",
+          "nmId": 101,
+          "href": "/go/101?b=info"
+        },
+        "rating": {
+          "value": 4.5,
+          "count": 2
+        },
+        "title": "Куртка зимняя",
+        "vendorCode": "K-1"
+      }
+    },
+    {
+      "id": "about",
+      "type": "product_description",
+      "v": 1,
+      "props": {},
+      "data": {
+        "text": "Тёплая куртка на зиму."
+      }
+    },
+    {
+      "id": "specs",
+      "type": "product_specs",
+      "v": 1,
+      "props": {},
+      "data": {
+        "items": [
+          {
+            "name": "Цвет",
+            "value": "красный, синий"
+          }
+        ]
+      }
+    },
+    {
+      "id": "reviews",
+      "type": "reviews",
+      "v": 1,
+      "props": {
+        "layout": "carousel",
+        "minRating": 4,
+        "showAuthor": true
+      },
+      "data": {
+        "items": [
+          {
+            "rating": 5,
+            "text": "Тёплая, не продувает.",
+            "pros": "Капюшон",
+            "author": "Анна",
+            "answer": "Спасибо!",
+            "date": "2026-12-01"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "id": "more",
+      "type": "product_grid",
+      "v": 1,
+      "props": {
+        "heading": "Похожие",
+        "source": {
+          "kind": "same_subject"
+        }
+      },
+      "data": {
+        "items": [
+          {
+            "nmId": 103,
+            "title": "Шарф",
+            "image": {
+              "src": "https://cdn/3.webp",
+              "alt": "Шарф"
+            },
+            "action": {
+              "type": "open_product",
+              "nmId": 103,
+              "path": "/p/103-sharf"
+            }
+          }
+        ],
+        "total": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "schema": "wbsite.page/1",
+  "page": { "kind": "catalog", "path": "/", "title": "Документ из будущей версии", "seo": { "title": "Будущее", "description": "Незнакомый тип блока и версия новее поддерживаемой" } },
+  "blocks": [
+    { "id": "countdown", "type": "countdown", "v": 1, "props": { "until": "2027-01-01" }, "data": {} },
+    { "id": "hero2", "type": "banner", "v": 2, "props": { "heading": "Баннер v2", "video": "https://cdn/v.mp4" }, "data": {} },
+    { "id": "hello", "type": "text", "v": 1, "props": { "heading": "Этот блок рисуется", "body": "Остальные пропущены." }, "data": {} }
+  ]
+}

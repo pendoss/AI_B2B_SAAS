@@ -1,0 +1,8 @@
+.list { display: grid; gap: 1rem; justify-items: start; }
+.list > * { width: 100%; }
+.list > button { width: auto; }
+.search { display: flex; gap: .5rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 1rem; }
+/* Высота одна с кнопками и без — флажки под курсором не съезжают, когда появляются действия */
+.selection { min-height: 3.5rem; padding: .5rem .75rem; border-radius: 10px; }
+.bulk { position: sticky; top: 0; z-index: 2; background: var(--primary-soft); }

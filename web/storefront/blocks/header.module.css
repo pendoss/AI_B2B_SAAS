@@ -1,0 +1,6 @@
+.header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; padding: .75rem 0; border-bottom: 1px solid #eee; }
+.home { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; font-weight: 700; color: inherit; text-decoration: none; }
+.logo { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--accent-shop); color: var(--on-accent-shop); }
+.logoImage { width: 2.5rem; height: 2.5rem; object-fit: contain; border-radius: 8px; }
+.links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.links a { min-height: 44px; display: inline-flex; align-items: center; }

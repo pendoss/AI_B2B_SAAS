@@ -1,0 +1,1 @@
+.missing { composes: page from "../../../blocks/page.module.css"; text-align: center; padding-top: 4rem; }

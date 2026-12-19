@@ -14,11 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Зависимости (postgres, vault) есть только у корневого wbsite-api.
       - name: locate app
-        run: |
-          APP=$(git ls-files | grep -E '(^|/)app\.toml$' | head -1)
-          [ -n "$APP" ] || { echo "::error::app.toml not found in repo"; exit 1; }
-          echo "APP_DIR=$(dirname "$APP")" >> "$GITHUB_ENV"
+        run: echo "APP_DIR=." >> "$GITHUB_ENV"
 
       - name: engine
         id: e

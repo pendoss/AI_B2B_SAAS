@@ -3,7 +3,7 @@
 /out/
 dist/
 node_modules/
-*.tsbuildinfo
+.vite/
 
 # local env / secrets (never commit)
 .env
@@ -13,3 +13,21 @@ secrets.env
 
 # os/editor
 .DS_Store
+
+# larek-skills (клонируется локально, отдельный репозиторий)
+/.claude/larek-skills/
+/.claude/settings.local.json
+*.tsbuildinfo
+.pnpm-store/
+
+# go mod vendor — только для локальной проверки, в git не коммитим
+/vendor/
+
+# отчеты покрытия
+coverage/
+*.coverprofile
+
+# docs: в репозитории только рабочая документация; отчёты по практическим — локально, в docs/practice
+/docs/*
+!/docs/architecture.md
+!/docs/tech-debt.md

@@ -1,0 +1,3 @@
+/* Ссылки «к блоку» (#id): плавная прокрутка; без неё — у кого в системе «уменьшить движение». */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

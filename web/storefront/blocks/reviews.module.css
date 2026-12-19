@@ -1,0 +1,9 @@
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.carousel { grid-auto-flow: column; grid-auto-columns: minmax(16rem, 85%); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .5rem; }
+.carousel:focus-visible { outline: 3px solid var(--accent-shop); outline-offset: 2px; }
+@container (min-width: 900px) { .carousel { grid-auto-columns: calc((100% - 2rem) / 3); } }
+.review { scroll-snap-align: start; padding: 1rem; border-radius: 12px; background: #f6f6f8; }
+.review p { margin: .4rem 0 0; white-space: pre-line; }
+.stars { color: var(--star-shop); letter-spacing: .1em; }
+.stars > span { color: #d0d0d6; }
+.answer { margin-top: .75rem; padding-left: .75rem; border-left: 3px solid var(--accent-shop); }

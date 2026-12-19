@@ -1,0 +1,18 @@
+/* Подписи и раскладка, которых нет в ките. Кнопки, поля, окна — компоненты @larek/ui. */
+.muted { color: var(--muted-foreground); }
+.small { font-size: .85rem; }
+.error { color: var(--destructive-text); }
+.mutedSmall { composes: muted small; }
+.errorSmall { composes: error small; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.link { color: var(--link); text-decoration: underline; text-underline-offset: .2em; }
+.dangerText { color: var(--destructive-text); } /* опасное действие до подтверждения */
+
+.stack { display: grid; gap: .75rem; justify-items: start; }
+.toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.toolbar > p { margin-right: auto; }
+.glyph { width: 1.6rem; height: 1.6rem; flex: none; display: grid; place-items: center; background: var(--primary-soft); border-radius: 6px; color: var(--link); } /* значок блока */
+
+.code { width: 100%; max-height: 60vh; overflow: auto; }
+.code:focus-visible { outline-offset: -3px; }
+.code > :first-child { position: sticky; top: 0; left: 0; z-index: 1; background: var(--muted); } /* имя и «Скопировать» на виду */

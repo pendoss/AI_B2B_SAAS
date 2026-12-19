@@ -1,0 +1,4 @@
+.status { display: inline-flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: baseline; }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted-foreground); align-self: center; }
+.ok::before { background: var(--success); }
+.warn::before { background: var(--warning); }

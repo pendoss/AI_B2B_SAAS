@@ -1,0 +1,247 @@
+{
+  "schema": "wbsite.page/1",
+  "page": {
+    "kind": "product",
+    "path": "/p/201-palto-sherstyanoe-dvubortnoe-s",
+    "title": "Пальто шерстяное двубортное с поясом и отложным воротником",
+    "seo": {
+      "title": "Пальто шерстяное двубортное с поясом и отложным воротником — Север",
+      "description": "Пальто из плотной шерсти. Подкладка — вискоза. Подходит для зимы до −15 °C, стирка только сухая."
+    }
+  },
+  "blocks": [
+    {
+      "id": "header",
+      "type": "header",
+      "v": 1,
+      "props": {
+        "showLogo": false
+      },
+      "data": {
+        "shopTitle": "Север"
+      }
+    },
+    {
+      "id": "gallery",
+      "type": "product_gallery",
+      "v": 1,
+      "props": {
+        "layout": "side",
+        "zoom": false
+      },
+      "data": {
+        "media": [
+          {
+            "src": "https://cdn/4.webp",
+            "alt": "Пальто"
+          },
+          {
+            "src": "https://cdn/5.webp",
+            "alt": "Пальто"
+          },
+          {
+            "src": "https://cdn/6.webp",
+            "alt": "Пальто"
+          },
+          {
+            "src": "https://cdn/7.webp",
+            "alt": "Пальто"
+          },
+          {
+            "src": "https://cdn/8.webp",
+            "alt": "Пальто"
+          }
+        ]
+      }
+    },
+    {
+      "id": "info",
+      "type": "product_info",
+      "v": 1,
+      "props": {
+        "showVendorCode": true
+      },
+      "data": {
+        "brand": "Север",
+        "buy": {
+          "type": "buy_on_wb",
+          "nmId": 201,
+          "href": "/go/201?b=info"
+        },
+        "rating": {
+          "value": 5,
+          "count": 21
+        },
+        "title": "Пальто шерстяное двубортное с поясом и отложным воротником",
+        "vendorCode": "P-7/22"
+      }
+    },
+    {
+      "id": "about",
+      "type": "product_description",
+      "v": 1,
+      "props": {
+        "collapsed": true
+      },
+      "data": {
+        "text": "Пальто из плотной шерсти.\nПодкладка — вискоза.\n\nПодходит для зимы до −15 °C, стирка только сухая."
+      }
+    },
+    {
+      "id": "specs",
+      "type": "product_specs",
+      "v": 1,
+      "props": {
+        "limit": 3
+      },
+      "data": {
+        "items": [
+          {
+            "name": "Состав",
+            "value": "шерсть 80 %, полиамид 20 %"
+          },
+          {
+            "name": "Цвет",
+            "value": "бежевый"
+          },
+          {
+            "name": "Страна производства",
+            "value": "Россия"
+          },
+          {
+            "name": "Пол",
+            "value": "женский"
+          }
+        ]
+      }
+    },
+    {
+      "id": "reviews",
+      "type": "reviews",
+      "v": 1,
+      "props": {
+        "layout": "list"
+      },
+      "data": {
+        "items": [
+          {
+            "rating": 4,
+            "text": "Село хорошо, ткань плотная и не мнётся.",
+            "pros": "Пояс, подкладка",
+            "cons": "Длинные рукава",
+            "date": "2026-12-03"
+          },
+          {
+            "rating": 2,
+            "cons": "Пришло с затяжкой",
+            "answer": "Заменим — напишите в чат Wildberries.",
+            "date": "2026-11-30"
+          },
+          {
+            "rating": 5,
+            "text": "Отлично!",
+            "date": "2026-11-21"
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "id": "why",
+      "type": "features",
+      "v": 1,
+      "props": {
+        "heading": "Почему мы",
+        "items": [
+          {
+            "text": "WB за 1–3 дня",
+            "title": "Доставка"
+          },
+          {
+            "text": "14 дней",
+            "title": "Возврат"
+          }
+        ]
+      },
+      "data": {}
+    },
+    {
+      "id": "more",
+      "type": "product_grid",
+      "v": 1,
+      "props": {
+        "columns": 3,
+        "heading": "Ещё товары"
+      },
+      "data": {
+        "items": [
+          {
+            "nmId": 101,
+            "title": "Куртка зимняя",
+            "image": {
+              "src": "https://cdn/1.webp",
+              "alt": "Куртка зимняя"
+            },
+            "rating": {
+              "value": 4.5,
+              "count": 2
+            },
+            "action": {
+              "type": "open_product",
+              "nmId": 101,
+              "path": "/p/101-kurtka-zimnyaya"
+            }
+          },
+          {
+            "nmId": 102,
+            "title": "Шапка",
+            "image": null,
+            "action": {
+              "type": "open_product",
+              "nmId": 102,
+              "path": "/p/102-shapka"
+            }
+          },
+          {
+            "nmId": 103,
+            "title": "Шарф",
+            "image": {
+              "src": "https://cdn/3.webp",
+              "alt": "Шарф"
+            },
+            "action": {
+              "type": "open_product",
+              "nmId": 103,
+              "path": "/p/103-sharf"
+            }
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "id": "footer",
+      "type": "footer",
+      "v": 1,
+      "props": {
+        "phone": "+7 (900) 123-45-67",
+        "telegram": "sever_shop"
+      },
+      "data": {
+        "contacts": [
+          {
+            "kind": "phone",
+            "label": "+7 (900) 123-45-67",
+            "href": "tel:+79001234567"
+          },
+          {
+            "kind": "telegram",
+            "label": "@sever_shop",
+            "href": "https://t.me/sever_shop"
+          }
+        ],
+        "legal": "Север"
+      }
+    }
+  ]
+}

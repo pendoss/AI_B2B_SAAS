@@ -1,0 +1,6 @@
+.banner { border-radius: 16px; padding: 2rem 1.5rem; background: linear-gradient(135deg, var(--accent-shop), color-mix(in srgb, var(--accent-shop), oklch(from var(--on-accent-shop) calc(1 - l) 0 0) 45%)); color: var(--on-accent-shop); }
+.banner h2 { font-size: clamp(1.5rem, 5cqi, 2.5rem); margin: 0; }
+.low { padding: 1.25rem 1.5rem; }
+.tall { padding: 4rem 1.5rem; }
+.withImage { color: #fff; background-size: cover; background-position: center; }
+.cta { display: inline-block; margin-top: 1rem; padding: .7rem 1.4rem; min-height: 44px; box-sizing: border-box; border-radius: 12px; background: #fff; color: var(--accent-shop-ink); font-weight: 600; text-decoration: none; }

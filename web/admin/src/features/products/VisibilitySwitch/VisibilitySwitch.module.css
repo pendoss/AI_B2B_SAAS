@@ -1,0 +1,2 @@
+.switch { display: flex; align-items: center; gap: .5rem; min-height: 24px; font-size: .9rem; cursor: pointer; }
+.switch:has(:disabled) { color: var(--muted-foreground); cursor: default; }

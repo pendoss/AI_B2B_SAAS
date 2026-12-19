@@ -1,0 +1,38 @@
+/* Холст: страница витрины в ширину телефона или компьютера. Не влезает — уменьшена целиком (--zoom),
+   раскладка остаётся той же. Служебное — поверх блоков и обычного размера: блоки от него не сдвигаются. */
+.wrap { min-width: 0; }
+.hint { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+.hint .sample { width: 20rem; max-width: 100%; }
+.canvas { position: relative; margin: 0 auto; background: var(--background); border-radius: 12px; box-shadow: 0 0 0 1px var(--border), 0 1px 3px #0001; zoom: var(--zoom); }
+.empty { padding: 2rem; text-align: center; }
+
+.block { cursor: pointer; border-radius: 10px; outline: 2px solid transparent; outline-offset: 4px; }
+div.block { position: relative; z-index: auto; } /* закреплённая шапка на холсте не липнет */
+.block[draggable] { user-select: none; -webkit-user-drag: element; } /* сброс страницы снимает и то, что браузер ставит по draggable */
+.block:hover { outline-color: var(--primary-line); }
+.block.selected { outline-color: var(--primary); }
+.block.hasErrors { outline-color: var(--destructive-text); }
+.ghost { opacity: .5; } /* подписи вместо содержимого: на витрине блока не будет */
+
+/* Служебное — внутри страницы витрины, но со шрифтом и цветом кабинета. */
+.canvas [data-chrome] { color: var(--foreground); font-family: var(--font-sans); line-height: 1.4; }
+.head, .note, .tag, .waiting, .add { zoom: calc(1 / var(--zoom)); }
+/* Подпись и кнопки — над блоком, чтобы не закрывать его заголовок; пока подпись не видна, клик — соседнему блоку. */
+.head { position: absolute; bottom: 100%; left: 8px; right: 8px; display: flex; justify-content: space-between; align-items: end; z-index: 3; pointer-events: none; }
+.label { font-size: .75rem; padding: .15rem .5rem; min-height: 24px; border-radius: 6px; background: var(--primary-soft); color: var(--link); opacity: 0; }
+.block:hover .label, .selected .label, .hasErrors .label, .label:focus-visible { opacity: 1; pointer-events: auto; }
+.selected .label { background: var(--link); color: var(--primary-foreground); }
+.hasErrors .label { background: var(--destructive-soft); color: var(--destructive-text); }
+.tools { display: flex; gap: 4px; pointer-events: auto; }
+.note { margin-top: .3rem; padding: .3rem .5rem; border-radius: 6px; background: var(--warning-soft); color: var(--warning-text); font-size: .85rem; }
+.tag { position: absolute; right: 8px; bottom: -10px; z-index: 2; padding: 0 .5rem; border-radius: 6px; background: var(--muted); font-size: .75rem; pointer-events: none; }
+.waiting { font-size: .85rem; }
+
+/* Место вставки — в промежутке между блоками, не уже 16 px и на уменьшенном холсте; последнее — в нижнем поле страницы. */
+.slot { --height: calc(1rem / var(--zoom)); position: absolute; left: 0; right: 0; top: calc(-.5rem - var(--height) / 2); height: var(--height); display: grid; place-items: center; cursor: default; z-index: 1; }
+.canvas > .slot { top: auto; bottom: .5rem; left: 1rem; right: 1rem; }
+.slot::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px dashed transparent; }
+.slot:hover::before, .slot.over::before { border-color: var(--primary-line); }
+.slot.over::before { border-color: var(--primary); border-top-style: solid; }
+.add { position: relative; z-index: 1; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); line-height: 1; opacity: 0; pointer-events: none; } /* невидимая — мышь блоку под ней */
+.slot:hover .add, .add:focus-visible, .add[aria-expanded="true"] { opacity: 1; pointer-events: auto; }

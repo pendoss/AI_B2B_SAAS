@@ -1,0 +1,27 @@
+#:schema https://git.k.larek.tech/larek-tech/larek-paas/raw/branch/main/schema/app.schema.json
+# wbsite-admin — кабинет продавца (React SPA). Адрес API вычисляется в рантайме
+# по location.host (src/config.ts), поэтому build_env один на все окружения.
+name        = "wbsite-admin"
+description = "wbsite — кабинет продавца"
+kind        = "business"
+
+[engine]
+name            = "static"
+version         = "22"
+package_manager = "pnpm"
+build_command   = "pnpm build"
+output_dir      = "dist"
+spa             = true
+
+[service]
+type   = "static"
+expose = true
+domain = "wbsite-admin.larek.tech"
+
+[observability]
+tracing       = true
+frontend_otlp = true
+
+# У static переменных в поде нет: зависимость нужна только для схемы связей (интерфейс → API).
+[dependencies.wbsite-api]
+kind = "service"

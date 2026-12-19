@@ -1,0 +1,4 @@
+.menu ul { max-height: 50vh; overflow: auto; }
+.menu li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem .6rem; border-radius: 8px; cursor: pointer; }
+.menu li[aria-selected="true"] { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
+.menu input { width: calc(100% - 2rem); } /* справа — крестик окна */
